@@ -15,7 +15,7 @@ interface Feedback {
 interface FeedbackSectionProps {
   feedbacks: Feedback[];
   currentUserId: string;
-  isAdmin?: boolean; // <-- ADICIONADO: Propriedade opcional para saber se é Admin
+  isAdmin?: boolean;
   onSubmit: (name: string, email: string, message: string) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
 }
@@ -23,7 +23,7 @@ interface FeedbackSectionProps {
 export default function FeedbackSection({
   feedbacks,
   currentUserId,
-  isAdmin = false, // <-- ADICIONADO: Valor padrão é falso
+  isAdmin = false,
   onSubmit,
   onDelete,
 }: FeedbackSectionProps) {
@@ -32,6 +32,10 @@ export default function FeedbackSection({
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [visibleCount, setVisibleCount] = useState(6);
+  
+  // Novos estados para o Modal de Exclusão
+  const [feedbackToDelete, setFeedbackToDelete] = useState<number | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -50,6 +54,19 @@ export default function FeedbackSection({
 
   const loadMore = () => {
     setVisibleCount((prev) => prev + 6);
+  };
+
+  // Função para confirmar a exclusão
+  const handleConfirmDelete = async () => {
+    if (feedbackToDelete === null) return;
+    
+    setIsDeleting(true);
+    try {
+      await onDelete(feedbackToDelete);
+    } finally {
+      setIsDeleting(false);
+      setFeedbackToDelete(null);
+    }
   };
 
   return (
@@ -149,11 +166,11 @@ export default function FeedbackSection({
                 </div>
                 <p className={styles.cardMessage}>{fb.message}</p>
                 
-                {/* ALTERADO: Agora exibe se for o dono OU se for Admin */}
+                {/* Modificado para abrir o modal em vez de excluir direto */}
                 {(fb.user_id === currentUserId || isAdmin) && (
                   <button
                     className={styles.deleteBtn}
-                    onClick={() => onDelete(fb.id)}
+                    onClick={() => setFeedbackToDelete(fb.id)}
                     aria-label="Excluir feedback"
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -188,6 +205,46 @@ export default function FeedbackSection({
           </div>
         )}
       </div>
+
+      {/* Modal de Confirmação de Exclusão */}
+      {feedbackToDelete !== null && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modal}>
+            <div className={styles.modalIcon}>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                <path d="M12 9V14M12 17.5V18M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#e30613" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <h3 className={styles.modalTitle}>Excluir Feedback</h3>
+            <p className={styles.modalText}>
+              Tem certeza que deseja excluir este feedback? Esta ação não pode ser desfeita.
+            </p>
+            <div className={styles.modalActions}>
+              <button 
+                className={styles.modalCancelBtn} 
+                onClick={() => setFeedbackToDelete(null)}
+                disabled={isDeleting}
+              >
+                Cancelar
+              </button>
+              <button 
+                className={styles.modalConfirmBtn} 
+                onClick={handleConfirmDelete}
+                disabled={isDeleting}
+              >
+                {isDeleting ? (
+                  <>
+                    <div className={styles.spinnerModal} />
+                    Excluindo...
+                  </>
+                ) : (
+                  'Excluir'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -329,8 +329,7 @@ useEffect(() => {
   };
 
  const handleDeleteFeedback = async (id: number) => {
-  const confirmar = confirm("Deseja realmente excluir este comentário?");
-  if (!confirmar) return;
+ 
 
   try {
     const token = localStorage.getItem("token_admin") || Cookies.get("token_admin");
